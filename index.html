@@ -100,35 +100,29 @@
   let ownerSig = JSON.parse(localStorage.getItem('jarvis_owner_sig') || 'null');
   let intruders = JSON.parse(localStorage.getItem('jarvis_intruders') || '[]');
   
-  function setEmotion(type) {
-    ['face1', 'face2', 'face3', 'face4'].forEach(id => {
-      document.getElementById(id).style.opacity = (id === type) ? '1' : '0';
-    });
-  }
-  
-  setInterval(() => {
-    if (isSpeaking) return;
-    setEmotion('face4');
-    setTimeout(() => { if (!isSpeaking) setEmotion('face1'); }, 160);
-  }, 4200);
-  
-  function startMouthAnim() {
-    const mouth = document.getElementById('mouthOverlay');
-    mouth.style.opacity = '1';
-    mouthTimer = setInterval(() => {
-      const scale = 0.7 + Math.random() * 0.9;
-      mouth.style.transform = 'scaleY(' + scale + ')';
-    }, 110);
-  }
-  
-  function stopMouthAnim() {
-    clearInterval(mouthTimer);
-    const mouth = document.getElementById('mouthOverlay');
-    mouth.style.opacity = '0';
-    mouth.style.transform = 'scaleY(1)';
-    setEmotion('face1');
-  }
-  
+function setEmotion(type) {
+  document.getElementById('face1').style.opacity = '1';
+  ['face2', 'face3', 'face4'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.opacity = '0';
+  });
+}
+
+function startMouthAnim() {
+  const mouth = document.getElementById('mouthOverlay');
+  mouth.style.opacity = '1';
+  mouthTimer = setInterval(() => {
+    const scale = 0.6 + Math.random() * 1.2;
+    mouth.style.transform = 'scaleY(' + scale + ')';
+  }, 100);
+}
+
+function stopMouthAnim() {
+  clearInterval(mouthTimer);
+  const mouth = document.getElementById('mouthOverlay');
+  mouth.style.opacity = '0';
+  mouth.style.transform = 'scaleY(1)';
+}  
   async function initCamera() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
@@ -335,7 +329,10 @@ function toggleListen() {
 }
 
 async function askAI(prompt) {
-  if (!cfg.aiKey) return speak('Сэр, укажите API ключ в настройках.');
+  if (!cfg.aiKey) {
+    document.getElementById('statusText').innerText = 'Нет API ключа в Настройках!';
+    return speak('Сэр, укажите API ключ в настройках.');
+  }
   document.getElementById('statusText').innerText = 'Джарвис думает...';
   history.push({ role: 'user', content: prompt });
   if (history.length > 10) history.shift();
@@ -344,7 +341,7 @@ async function askAI(prompt) {
     let reply = '';
     if (cfg.provider === 'gemini') {
       const host = 'generativelanguage.' + 'googleapis.com';
-      const path = '/v1beta/models/gemini-2.5-flash:generateContent';
+      const path = '/v1beta/models/gemini-2.0-flash:generateContent';
       const url = 'https://' + host + path + '?key=' + cfg.aiKey;
       const res = await fetch(url, {
         method: 'POST',
@@ -352,17 +349,20 @@ async function askAI(prompt) {
         body: JSON.stringify({ contents: [{ parts: [{ text: 'Ты Джарвис, голосовой помощник. Отвечай кратко и по делу. Запрос: ' + prompt }] }] })
       });
       const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
       reply = data.candidates[0].content.parts[0].text;
     } else {
       const grUrl = 'https://api' + '.groq' + '.com/openai/v1/chat/completions';
-const oaUrl = 'https://api' + '.openai' + '.com/v1/chat/completions';
-const ep = cfg.provider === 'groq' ? grUrl : oaUrl;
-const res = await fetch(ep, {
-      method: 'POST',
+      const oaUrl = 'https://api' + '.openai' + '.com/v1/chat/completions';
+      const ep = cfg.provider === 'groq' ? grUrl : oaUrl;
+      const mdl = cfg.provider === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini';
+      const res = await fetch(ep, {
+        method: 'POST',
         headers: { 'Authorization': 'Bearer ' + cfg.aiKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: mdl, messages: [{ role: 'system', content: 'Ты Джарвис, краткий ИИ-помощник.' }].concat(history) })
       });
       const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
       reply = data.choices[0].message.content;
     }
 
@@ -377,8 +377,8 @@ const res = await fetch(ep, {
     document.getElementById('statusText').innerText = reply;
     speak(reply);
   } catch (err) {
-    document.getElementById('statusText').innerText = 'Ошибка связи с ИИ';
-    speak('Ошибка соединения с сервером ИИ.');
+    document.getElementById('statusText').innerText = 'Ошибка: ' + err.message;
+    speak('Ошибка связи с сервером.');
   }
 }
 </script>
