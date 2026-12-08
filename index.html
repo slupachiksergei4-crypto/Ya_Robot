@@ -260,7 +260,7 @@ async function speak(text) {
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(cleanText);
   utter.lang = 'ru-RU';
-  utter.pitch = cfg.voiceType === 'browser_f' ? 1.05 : 0.88;
+  utter.pitch = 1.0;
   utter.rate = 1.0;
   utter.onend = () => { isSpeaking = false; stopMouthAnim(); };
   utter.onerror = () => { isSpeaking = false; stopMouthAnim(); };
