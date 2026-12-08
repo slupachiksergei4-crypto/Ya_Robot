@@ -237,41 +237,37 @@ function copyCode() {
 }
 
 async function speak(text) {
+  const cleanText = text.replace(/[*#_`]/g, '').trim();
   isSpeaking = true;
-  if (text.includes('!') || text.includes('отлично') || text.includes('рад')) setEmotion('face2');
-  else if (text.includes('сожалею') || text.includes('ошибка') || text.includes('запрещён')) setEmotion('face3');
-  else setEmotion('face1');
   startMouthAnim();
 
   if (cfg.voiceType === 'eleven' && cfg.elevenKey && cfg.elevenVoiceId) {
     try {
       const elUrl = 'https://' + 'api.elevenlabs.io' + '/v1/text-to-speech/' + cfg.elevenVoiceId;
-const res = await fetch(elUrl, {        method: 'POST',
+      const res = await fetch(elUrl, {
+        method: 'POST',
         headers: { 'xi-api-key': cfg.elevenKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text, model_id: 'eleven_multilingual_v2' })
+        body: JSON.stringify({ text: cleanText, model_id: 'eleven_multilingual_v2' })
       });
       const blob = await res.blob();
       const audio = new Audio(URL.createObjectURL(blob));
       audio.onended = () => { isSpeaking = false; stopMouthAnim(); };
       audio.play();
       return;
-    } catch (e) { console.log('Ошибка ElevenLabs, переход на браузер'); }
+    } catch (e) {}
   }
 
   window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
+  const utter = new SpeechSynthesisUtterance(cleanText);
   utter.lang = 'ru-RU';
-  const voices = window.speechSynthesis.getVoices();
-  const ruVoices = voices.filter(v => v.lang.includes('ru'));if (ruVoices.length) {
-    utter.voice = cfg.voiceType === 'browser_f' ? ruVoices[0] : (ruVoices[ruVoices.length - 1]);
-  }
-  utter.pitch = cfg.voiceType === 'browser_f' ? 1.15 : 0.88;
+  utter.pitch = cfg.voiceType === 'browser_f' ? 1.05 : 0.88;
+  utter.rate = 1.0;
   utter.onend = () => { isSpeaking = false; stopMouthAnim(); };
+  utter.onerror = () => { isSpeaking = false; stopMouthAnim(); };
   window.speechSynthesis.speak(utter);
-}const SpeechRec = window.SpeechRecognition ? window.SpeechRecognition : window.webkitSpeechRecognition;
-let recognition = null;
-let history = [];
+}
 
+const SpeechRec = window.SpeechRecognition ? window.SpeechRecognition : window.webkitSpeechRecognition;
 if (SpeechRec) {
   recognition = new SpeechRec();
   recognition.lang = 'ru-RU';
