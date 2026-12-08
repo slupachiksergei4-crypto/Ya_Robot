@@ -341,7 +341,7 @@ async function askAI(prompt) {
     let reply = '';
     if (cfg.provider === 'gemini') {
       const host = 'generativelanguage.' + 'googleapis.com';
-      const path = '/v1beta/models/gemini-2.0-flash:generateContent';
+      const path = '/v1beta/models/gemini-2.5-flash:generateContent';
       const url = 'https://' + host + path + '?key=' + cfg.aiKey;
       const res = await fetch(url, {
         method: 'POST',
